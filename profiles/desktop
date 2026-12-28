@@ -1,0 +1,18 @@
+# modules/home/budchris/default.nix: the full NixOS desktop user environment.
+bash
+cli-tools
+tmux
+git
+lazyvim
+starship
+ai
+fonts
+terminals
+theme
+docker
+editors
+browsers
+desktop-apps
+hyprland
+quickshell
+wallpaper

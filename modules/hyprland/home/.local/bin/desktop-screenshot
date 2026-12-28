@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# desktop-screenshot region|output|annotate (hyprland.nix screenshot helpers).
+# Escape from slurp cancels without creating a file or a notification.
+set -euo pipefail
+mode=${1:-region}
+case "$mode" in
+  output) output=$(hyprctl -j monitors | jq -er '.[] | select(.focused) | .name') ;;
+  region | annotate)
+    geometry=$(slurp) || exit 0
+    [ -n "$geometry" ] || exit 0
+    ;;
+  *) echo "usage: desktop-screenshot region|output|annotate" >&2; exit 2 ;;
+esac
+pictures=$(xdg-user-dir PICTURES)
+directory="$pictures/Screenshots"
+mkdir -p "$directory"
+file=$(mktemp "$directory/Screenshot-$(date +%Y-%m-%d_%H-%M-%S)-XXXXXX.png")
+if [ "$mode" = output ]; then
+  grim -o "$output" "$file" || failed=1
+else
+  grim -g "$geometry" "$file" || failed=1
+fi
+if [ -n "${failed:-}" ]; then
+  rm -f "$file"
+  notify-send "Screenshot failed" "Could not capture the screen." || true
+  exit 1
+fi
+if [ "$mode" = annotate ]; then
+  exec tensaku --filename "$file" --output-filename "$file"
+fi
+wl-copy --type image/png < "$file"
+notify-send "Screenshot saved and copied" "$file" || true

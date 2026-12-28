@@ -1,0 +1,46 @@
+[core]
+	editor = "nvim"
+
+[credential "https://gist.github.com"]
+	helper = ""
+	helper = "!gh auth git-credential"
+
+[credential "https://github.com"]
+	helper = ""
+	helper = "!gh auth git-credential"
+
+[delta]
+	line-numbers = true
+	navigate = true
+	side-by-side = true
+
+[diff]
+	colorMoved = "default"
+
+[filter "lfs"]
+	clean = "git-lfs clean -- %f"
+	process = "git-lfs filter-process"
+	required = true
+	smudge = "git-lfs smudge -- %f"
+
+[init]
+	defaultBranch = "main"
+
+[interactive]
+	diffFilter = "delta --color-only"
+
+[merge]
+	conflictStyle = "zdiff3"
+
+[pull]
+	rebase = false
+
+[push]
+	autoSetupRemote = true
+
+[rerere]
+	enabled = true
+
+[user]
+	email = "solrey3@duck.com"
+	name = "Solito Reyes III"

@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Toggle between the Tokyo Night variants (theme.nix).
+mode_file="${XDG_CACHE_HOME:-$HOME/.cache}/tokyo-night/mode"
+if [ -r "$mode_file" ] && [ "$(cat "$mode_file")" = dark ]; then
+  exec tokyo-night-set light
+else
+  exec tokyo-night-set dark
+fi

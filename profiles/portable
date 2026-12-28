@@ -1,0 +1,8 @@
+# modules/home/budchris/portable.nix: shells, CLI tools, git, Neovim, AI agents.
+bash
+cli-tools
+tmux
+git
+lazyvim
+starship
+ai

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Categories=Network;WebBrowser
+Comment=Google Chrome with a dedicated work-only profile
+Exec=google-chrome-work %U
+GenericName=Work Web Browser
+Icon=google-chrome
+MimeType=text/html;text/xml;application/xhtml+xml;application/xml;application/rss+xml;application/rdf+xml;image/gif;image/jpeg;image/png;x-scheme-handler/http;x-scheme-handler/https
+Name=Google Chrome (Work)
+StartupWMClass=google-chrome-work
+Terminal=false
+Type=Application
+Version=1.4

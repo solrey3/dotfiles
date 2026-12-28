@@ -1,0 +1,4 @@
+# Seeded once from the dotfiles (programs.codex with mutableSettings = true):
+# Codex may rewrite this file, so it is copied rather than linked.
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"

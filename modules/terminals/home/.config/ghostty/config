@@ -1,0 +1,12 @@
+theme = Tokyo Night Dark
+font-family = JetBrainsMono Nerd Font Mono
+font-size = 9
+gtk-titlebar = false
+confirm-close-surface = false
+# Use a widely available TERM so tmux also works on remote hosts that do
+# not have Ghostty's xterm-ghostty terminfo installed.
+term = xterm-256color
+command = /bin/bash
+# Host-specific settings (background-opacity), generated from
+# ~/.config/dotfiles/host.env by install.sh.
+config-file = ?host

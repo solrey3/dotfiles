@@ -1,0 +1,13 @@
+#!/bin/sh
+# Copy stdin to the local clipboard (tmux copy-command helper from tmux.nix).
+if [ -n "$WAYLAND_DISPLAY" ] && command -v wl-copy >/dev/null 2>&1; then
+  exec wl-copy
+elif command -v pbcopy >/dev/null 2>&1; then
+  exec pbcopy
+elif [ -n "$DISPLAY" ] && command -v xclip >/dev/null 2>&1; then
+  exec xclip -selection clipboard
+elif [ -n "$DISPLAY" ] && command -v xsel >/dev/null 2>&1; then
+  exec xsel --clipboard --input
+else
+  cat >/dev/null
+fi

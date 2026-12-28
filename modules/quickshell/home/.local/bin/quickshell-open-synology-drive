@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+runtime="$HOME/.SynologyDrive/SynologyDrive.app"
+if [ -x /usr/bin/synology-drive ] && [ ! -d "$runtime" ]; then
+  exec /usr/bin/synology-drive
+fi
+export LD_LIBRARY_PATH="$runtime/lib"
+export QT_QPA_PLATFORM=xcb
+unset QT_PLUGIN_PATH
+
+# A second invocation signals the existing process over ui.sock and asks
+# it to show its window, then exits.
+exec "$runtime/bin/cloud-drive-ui"

@@ -1,0 +1,14 @@
+#!/bin/sh
+# Use the Freedesktop Secret Service API consistently. Plasma may keep an
+# unlocked KWallet for native KDE clients, but Electron does not switch its
+# password-store implementation as sessions change. (editors.nix)
+self=$(readlink -f "$0")
+IFS=:
+for dir in $PATH; do
+  candidate="$dir/cursor"
+  if [ -x "$candidate" ] && [ "$(readlink -f "$candidate")" != "$self" ]; then
+    exec "$candidate" --password-store=gnome-libsecret "$@"
+  fi
+done
+echo "cursor: Cursor is not installed" >&2
+exit 127

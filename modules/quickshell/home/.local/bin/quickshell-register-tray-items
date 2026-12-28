@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Some AppIndicator clients, notably Proton VPN, do not re-register when
+# the StatusNotifierWatcher changes while they are already running.
+# Register their well-known item names whenever Quickshell starts.
+for _ in $(seq 1 10); do
+  registered=false
+  while read -r service _; do
+    case "$service" in
+      org.kde.StatusNotifierItem-*)
+        busctl --user call \
+          org.kde.StatusNotifierWatcher \
+          /StatusNotifierWatcher \
+          org.kde.StatusNotifierWatcher \
+          RegisterStatusNotifierItem s "$service" >/dev/null 2>&1 || true
+        registered=true
+        ;;
+    esac
+  done < <(busctl --user list --no-pager --no-legend 2>/dev/null || true)
+
+  "$registered" && exit 0
+  sleep 1
+done

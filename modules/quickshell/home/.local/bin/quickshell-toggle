@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+if qs list -c budchris 2>/dev/null | grep -q '^Instance '; then
+  qs kill -c budchris
+else
+  qs -d -n -c budchris
+fi
