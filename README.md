@@ -9,27 +9,34 @@ official install script).
 
 ## Quick start
 
+On a fresh Ubuntu, Fedora or Arch machine, one command:
+
 ```bash
-git clone https://github.com/solrey3/dotfiles ~/.dotfiles
-cd ~/.dotfiles
-./install.sh            # portable profile: shell, CLI tools, git, Neovim, AI agents
-./install.sh desktop    # everything, including the Hyprland desktop
+# portable profile: shell, CLI tools, git, Neovim, AI agents
+curl -fsSL https://raw.githubusercontent.com/solrey3/dotfiles/main/install.sh | bash
+
+# everything, including the Hyprland desktop
+curl -fsSL https://raw.githubusercontent.com/solrey3/dotfiles/main/install.sh | bash -s -- desktop
 ```
 
-Run it as your normal user; it uses `sudo` when it needs to. Re-running it is safe.
-Open a new login shell afterwards (`exec bash -l`).
+No `curl` yet (a minimal Ubuntu)? Use `wget -qO- <same URL> | bash`.
 
-| Command | What it does |
-| --- | --- |
-| `./install.sh [profile\|module...]` | install packages and link dotfiles |
-| `./install.sh --no-packages desktop` | link dotfiles only |
-| `./install.sh --packages-only portable` | install packages only |
-| `./install.sh --dry-run desktop` | print what would happen |
-| `./install.sh --unlink` | remove every link and generated file this repo made |
-| `./install.sh --list` | list modules and profiles |
-| `./install.sh git lazyvim` | install individual modules |
+The command installs git if it is missing, clones this repository to
+`~/.dotfiles`, and runs `~/.dotfiles/install.sh` with any arguments after `--`.
+Run it as your normal user. You type your sudo password once; it stays valid
+until the install finishes. Afterwards open a new login shell (`exec bash -l`).
 
-`just` wraps the same commands (`just desktop`, `just link`, `just plan`, ...).
+Run the same command again to update. It pulls `~/.dotfiles`
+(fast-forward only), reuses the profile of the last run, and installs or
+links only what is missing. To switch profile, name the new one. From an
+existing checkout, `~/.dotfiles/install.sh` does the same without the pull.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DOTFILES_HOME` | `~/.dotfiles` | where the one-liner clones the repository |
+| `DOTFILES_REPO` | `https://github.com/solrey3/dotfiles.git` | clone source (a fork, or a local path) |
+| `DOTFILES_REF` | `main` | branch to clone |
+| `GITHUB_TOKEN` | unset | raises the GitHub API limit for release downloads |
 
 ## Profiles and modules
 
@@ -138,7 +145,8 @@ These are deliberate, because they only make sense on NixOS or one specific mach
 
 ## Testing
 
-CI runs shellcheck, a link/unlink round trip, a full `portable` install plus
+CI runs shellcheck, a link/unlink round trip, a full `portable` install through the
+piped one-liner (then a second run to check updating and idempotence) plus
 `tests/verify.sh` in Ubuntu 24.04, Ubuntu 26.04, Fedora and Arch containers, and
 a `desktop --dry-run` package-resolution pass. Locally:
 `just test archlinux:latest` (needs podman or docker).

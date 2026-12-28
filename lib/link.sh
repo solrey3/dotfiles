@@ -11,6 +11,8 @@
 
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles"
 GENERATED_LIST="$STATE_DIR/generated.list"
+# shellcheck disable=SC2034 # used by install.sh
+TARGETS_FILE="$STATE_DIR/targets"
 
 _backup() {
   local target=$1 dest="$1.backup"

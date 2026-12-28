@@ -38,7 +38,8 @@ jobs:
           elif command -v dnf; then dnf install -y -q git;
           else pacman -Sy --noconfirm git; fi
       - uses: actions/checkout@v4
-      - run: tests/container.sh portable
+      # The one-command path: install.sh piped into bash on a fresh system.
+      - run: tests/container.sh portable --bootstrap
         env:
           GITHUB_TOKEN: ${{ github.token }}
 

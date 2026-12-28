@@ -11,6 +11,10 @@ repository is the source of truth: when it changes, mirror the change here.
 ## Layout
 
 - `install.sh` — entry point (profiles, modules, `--no-packages`, `--dry-run`, `--unlink`).
+  Run on its own (`curl … | bash`) it bootstraps: installs git, clones to
+  `~/.dotfiles` (or pulls it) and re-executes the copy there. Everything the
+  bootstrap needs must stay inside `bootstrap()` at the top, before any `lib/` is
+  sourced. The last selection is saved in `~/.local/state/dotfiles/targets`.
 - `lib/common.sh` — logging, distro detection (`DISTRO` = ubuntu|fedora|arch), `version_ge`, host settings.
 - `lib/pkg.sh` — `native`, `native_first`, `aur`, `flatpak_app`, `apt_repo`, `apt_ppa`,
   `dnf_repo`, `dnf_copr`, `gh_release_bin`, `gh_release_pkg`, `upstream`, `ensure`,

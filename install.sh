@@ -1,9 +1,61 @@
 #!/usr/bin/env bash
 # Install packages and deploy dotfiles on Ubuntu, Fedora or Arch.
 # Mirrors the budchris Home Manager configuration in solrey3/Nix.
+#
+# One command on a fresh machine (clones to ~/.dotfiles, then installs):
+#   curl -fsSL https://raw.githubusercontent.com/solrey3/dotfiles/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/solrey3/dotfiles/main/install.sh | bash -s -- desktop
 set -euo pipefail
 
-DOTFILES_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+# When this file runs on its own (piped from curl, or bash <(...)), fetch the
+# repository and hand over to the copy inside it. The whole function is parsed
+# before it runs, so a truncated download cannot run half a script.
+bootstrap() {
+  local dest=${DOTFILES_HOME:-$HOME/.dotfiles}
+  local repo=${DOTFILES_REPO:-https://github.com/solrey3/dotfiles.git}
+  local ref=${DOTFILES_REF:-main}
+  local sudo=() os
+  [[ $EUID -eq 0 ]] || sudo=(sudo)
+
+  if ! command -v git >/dev/null 2>&1; then
+    printf '==> installing git\n'
+    os=$(. /etc/os-release 2>/dev/null && printf ' %s %s ' "${ID:-}" "${ID_LIKE:-}")
+    case "$os" in
+      *" ubuntu "* | *" debian "*)
+        "${sudo[@]}" apt-get update -qq
+        "${sudo[@]}" env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git ca-certificates curl
+        ;;
+      *" fedora "*) "${sudo[@]}" dnf install -y -q git curl ;;
+      *" arch "*) "${sudo[@]}" pacman -Sy --needed --noconfirm git curl ;;
+      *) printf 'error: unsupported distribution (supported: Ubuntu, Fedora, Arch)\n' >&2; exit 1 ;;
+    esac
+  fi
+
+  if [[ -d "$dest/.git" ]]; then
+    printf '==> updating %s\n' "$dest"
+    git -C "$dest" pull -q --ff-only ||
+      printf 'warn: could not fast-forward %s; using it as it is\n' "$dest" >&2
+  elif [[ -e "$dest" ]]; then
+    printf 'error: %s exists but is not a git checkout (set DOTFILES_HOME to clone elsewhere)\n' "$dest" >&2
+    exit 1
+  else
+    printf '==> cloning %s into %s\n' "$repo" "$dest"
+    git clone -q --branch "$ref" "$repo" "$dest"
+  fi
+
+  # When piped, stdin is this script: give the installer the terminal instead.
+  if { : </dev/tty; } 2>/dev/null; then
+    exec "$dest/install.sh" "$@" </dev/tty
+  fi
+  exec "$dest/install.sh" "$@" </dev/null
+}
+
+_self=${BASH_SOURCE[0]:-}
+if [[ -z "$_self" || ! -f "$(dirname "$_self")/lib/common.sh" ]]; then
+  bootstrap "$@"
+fi
+
+DOTFILES_DIR=$(cd "$(dirname "$_self")" && pwd -P)
 export DOTFILES_DIR
 
 # shellcheck source=lib/common.sh
@@ -21,7 +73,11 @@ Profiles (see profiles/):
   portable   shell, CLI tools, git, Neovim, AI agents   (= portable.nix)
   desktop    portable + Hyprland desktop and apps       (= default.nix)
 
-With no profile or module, "portable" is used.
+With no profile or module, the selection of the last run is reused
+("portable" on the first run).
+
+Fresh machine, one command (clones to ~/.dotfiles first):
+  curl -fsSL https://raw.githubusercontent.com/solrey3/dotfiles/main/install.sh | bash -s -- [ARGS]
 
 Options:
   --no-packages     only deploy dotfiles (no package installation)
@@ -56,7 +112,7 @@ while (($#)); do
     --dry-run) export DRY_RUN=1 ;;
     --distro) export DOTFILES_DISTRO=$2; shift ;;
     --distro=*) export DOTFILES_DISTRO=${1#*=} ;;
-    --unlink) unlink_all; ok "removed dotfiles links"; exit 0 ;;
+    --unlink) unlink_all; run rm -f "$TARGETS_FILE"; ok "removed dotfiles links"; exit 0 ;;
     --list) list_modules; exit 0 ;;
     -h | --help) usage; exit 0 ;;
     -*) die "unknown option $1 (see --help)" ;;
@@ -64,6 +120,11 @@ while (($#)); do
   esac
   shift
 done
+# Re-running with no arguments repeats the previous selection.
+if ! ((${#targets[@]})) && [[ -s "$TARGETS_FILE" ]]; then
+  read -ra targets <"$TARGETS_FILE"
+  log "reusing previous selection: ${targets[*]} (pass a profile to change it)"
+fi
 ((${#targets[@]})) || targets=(portable)
 
 # Expand profiles into an ordered, de-duplicated module list.
@@ -122,11 +183,24 @@ run_hook() {
 }
 
 WARN_FILE=$(mktemp)
-trap 'rm -f "$WARN_FILE"' EXIT
+SUDO_KEEPALIVE=
+cleanup() {
+  rm -f "$WARN_FILE"
+  if [[ -n "$SUDO_KEEPALIVE" ]]; then kill "$SUDO_KEEPALIVE" 2>/dev/null || true; fi
+}
+trap cleanup EXIT
 
 if ((do_packages)); then
   if [[ $EUID -ne 0 ]] && have sudo && [[ "${DRY_RUN:-0}" != 1 ]]; then
+    log "sudo is needed for system packages"
     sudo -v || die "sudo authentication failed"
+    # Ask for the password once: keep the sudo timestamp fresh while the
+    # install runs (builds and downloads can outlast sudo's timeout).
+    (while sleep 60; do
+      kill -0 "$$" 2>/dev/null || exit 0
+      sudo -n -v 2>/dev/null || exit 0
+    done) </dev/null >/dev/null 2>&1 &
+    SUDO_KEEPALIVE=$!
   fi
   pkg_refresh
   # Tools the installers themselves rely on.
@@ -147,6 +221,10 @@ if ((do_link)); then
     link_module "$m"
     run_hook "$m" post_link
   done
+  if [[ "${DRY_RUN:-0}" != 1 ]]; then
+    mkdir -p "$STATE_DIR"
+    printf '%s\n' "${targets[*]}" >"$TARGETS_FILE"
+  fi
 fi
 
 mapfile -t child_warnings <"$WARN_FILE"
