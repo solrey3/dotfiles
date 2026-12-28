@@ -1,0 +1,8 @@
+{
+  "extras": [
+    "lazyvim.plugins.extras.ai.copilot",
+    "lazyvim.plugins.extras.lang.markdown"
+  ],
+  "install_version": 8,
+  "version": 8
+}

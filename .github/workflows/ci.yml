@@ -1,0 +1,63 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
+          tests/lint.sh
+      - name: link into a scratch home
+        run: |
+          export HOME=$RUNNER_TEMP/home && mkdir -p "$HOME"
+          ./install.sh --no-packages desktop
+          ./install.sh --no-packages desktop 2>&1 | tee second-run.log
+          if grep -q 'moving existing' second-run.log; then echo 'second run was not idempotent'; exit 1; fi
+          ./install.sh --unlink
+          test ! -L "$HOME/.bashrc"
+
+  portable:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:24.04", "ubuntu:26.04", "fedora:latest", "archlinux:latest"]
+    container: ${{ matrix.image }}
+    steps:
+      - name: git for checkout
+        run: |
+          if command -v apt-get; then apt-get update -qq && apt-get install -y -qq git ca-certificates;
+          elif command -v dnf; then dnf install -y -q git;
+          else pacman -Sy --noconfirm git; fi
+      - uses: actions/checkout@v4
+      - run: tests/container.sh portable
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  desktop-plan:
+    # Resolve every desktop package name against the real repositories
+    # without installing (installing GUI stacks in CI is slow and unhelpful).
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:26.04", "fedora:latest", "archlinux:latest"]
+    container: ${{ matrix.image }}
+    steps:
+      - name: git for checkout
+        run: |
+          if command -v apt-get; then apt-get update -qq && apt-get install -y -qq git ca-certificates;
+          elif command -v dnf; then dnf install -y -q git;
+          else pacman -Sy --noconfirm git; fi
+      - uses: actions/checkout@v4
+      - run: tests/container.sh desktop --dry-run
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

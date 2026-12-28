@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Report which process owns the Secret Service (desktop-apps.nix).
+set -eu
+owner=$(busctl --user --no-pager --no-legend list 2>/dev/null |
+  awk '$1 == "org.freedesktop.secrets" { print $2; exit }')
+if [ -z "$owner" ] || [ "$owner" = "-" ]; then
+  echo "No org.freedesktop.secrets owner is available." >&2
+  exit 1
+fi
+echo "Secret Service owner: $owner"
+echo "Keyring processes:"
+ps -u "$USER" -o pid=,comm= | awk '$2 ~ /^(gnome-keyring-d|kwalletd[0-9]*)$/ { print }'

@@ -1,29 +1,31 @@
-# Justfile for running common dotfile scripts
-
-# Default recipe lists available recipes
+# List recipes
 default:
-	@just --list
+    @just --list
 
-# Run the Ubuntu LTS setup script
-setup-ubuntu-lts:
-	bash scripts/ubuntu-lts.sh
+# Install packages and deploy the portable profile (shell, CLI, git, Neovim, AI)
+portable:
+    ./install.sh portable
 
-# Apply dotfiles using GNU Stow
-stow:
-	bash scripts/stow/dotfiles.sh
+# Install packages and deploy the full Hyprland desktop profile
+desktop:
+    ./install.sh desktop
 
-# Format all shell scripts
-format-sh:
-	shfmt -i 2 -w $(git ls-files '*.sh')
+# Re-deploy dotfiles only (after editing host.env or pulling changes)
+link profile="portable":
+    ./install.sh --no-packages {{profile}}
 
-# Lint shell scripts with shellcheck
-lint-sh:
-	shellcheck $(git ls-files '*.sh')
+# Show what an install would do
+plan profile="desktop":
+    ./install.sh --dry-run {{profile}}
 
-# Format Lua files
-format-lua:
-	stylua $(git ls-files '*.lua')
+# Remove every link and generated file this repository created
+unlink:
+    ./install.sh --unlink
 
-# Run nix flake check
-nix-check:
-	nix flake check
+# Lint shell scripts
+lint:
+    tests/lint.sh
+
+# Run the container test for one distro image (needs docker or podman)
+test image="archlinux:latest" profile="portable":
+    $(command -v podman || command -v docker) run --rm -v "$PWD:/src:ro" {{image}} /src/tests/container.sh {{profile}}

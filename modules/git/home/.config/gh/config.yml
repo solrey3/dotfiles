@@ -1,0 +1,6 @@
+%YAML 1.1
+---
+editor: nvim
+git_protocol: https
+prompt: enabled
+version: '1'

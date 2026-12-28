@@ -1,37 +1,36 @@
-# AGENTS Instructions
+# AGENTS.md
 
-This repository contains various dotfile configurations and setup scripts.
+Guidance for coding agents working in this repository.
 
-## Build/Test Commands
+## What this is
 
-Use `just` for common tasks:
-- `just format-sh` - Format all shell scripts with shfmt
-- `just lint-sh` - Lint all shell scripts with shellcheck
-- `just format-lua` - Format Lua files with stylua
-- `just nix-check` - Validate nix flake (if modified)
+Plain-dotfile port of the `budchris` Home Manager configuration in
+`solrey3/Nix` (`modules/home/budchris/`) for Ubuntu, Fedora and Arch. The Nix
+repository is the source of truth: when it changes, mirror the change here.
 
-## Code Style
+## Layout
 
-**Shell Scripts:**
-- Use `#!/usr/bin/env bash` shebang and `set -euo pipefail`
-- Format with `shfmt -i 2` (2-space indentation)
-- Use descriptive variable names with underscores: `dotfiles_dir`
-- Prefer double quotes for variables: `"$variable"`
-- Use emoji indicators: `🔄` for progress, `✅` for success, `→` for actions
+- `install.sh` — entry point (profiles, modules, `--no-packages`, `--dry-run`, `--unlink`).
+- `lib/common.sh` — logging, distro detection (`DISTRO` = ubuntu|fedora|arch), `version_ge`, host settings.
+- `lib/pkg.sh` — `native`, `native_first`, `aur`, `flatpak_app`, `apt_repo`, `apt_ppa`,
+  `dnf_repo`, `dnf_copr`, `gh_release_bin`, `gh_release_pkg`, `upstream`, `ensure`,
+  `npm_global`, `ensure_node`, `appimage`, `flatpak_wrapper`.
+- `lib/link.sh` — `link_module`, `generate_file`, `mime_default`, `unlink_all`.
+- `modules/<name>/` — one per Nix file: `module.sh` (`install_packages`,
+  `post_link`, `# description:`, optional `# requires:`), `home/` (symlinked),
+  `seed/` (copied once), templates (`*.in`, rendered in `post_link`).
+- `profiles/portable` (= `portable.nix`), `profiles/desktop` (= `default.nix`).
+- `tests/container.sh`, `tests/verify.sh`, `.github/workflows/ci.yml`.
 
-**Lua (Neovim):**
-- 2-space indentation, 120 column width (stylua.toml)
-- Follow existing plugin patterns in `nvim/lua/plugins/`
+## Rules
 
-## Error Handling
-
-Always use `set -euo pipefail` in bash scripts. Check command existence with `command -v tool &>/dev/null`.
-
-## Testing
-
-Before commits, run: `just lint-sh && just format-sh --diff`
-
-## PR Guidelines
-
-- Reference files using repo-relative paths
-- Include linting results in PR body
+- Prefer the distro package; fall back to the app's recommended install method.
+  Always guard fallbacks with `ensure <cmd> ...` so re-runs are no-ops.
+- Never write to `~/.bashrc`/`~/.profile` from a module; add
+  `home/.config/bashrc.d/NN-name.sh` or `home/.config/profile.d/name.sh` instead.
+- Hooks run in a subshell without `errexit`; report problems with `warn`.
+- Use `run`/`as_root` for side effects so `--dry-run` works.
+- Keep configs byte-for-byte with what Home Manager renders, except for store
+  paths and the documented differences in README.md.
+- Check: `just lint`, `./install.sh --no-packages desktop` into a scratch `HOME`,
+  and the CI container jobs.

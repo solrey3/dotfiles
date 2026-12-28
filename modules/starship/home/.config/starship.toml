@@ -1,0 +1,20 @@
+add_newline = true
+format = "$all$character"
+
+[character]
+error_symbol = "[❯](bold red)"
+success_symbol = "[❯](bold green)"
+vimcmd_symbol = "[❮](bold green)"
+
+[directory]
+truncate_to_repo = true
+truncation_length = 3
+
+[docker_context]
+symbol = " "
+
+[git_branch]
+symbol = " "
+
+[nix_shell]
+symbol = " "

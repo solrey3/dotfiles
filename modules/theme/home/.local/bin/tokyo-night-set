@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Switch the desktop between Tokyo Night dark and light (theme.nix).
+set -eu
+mode="${1:-}"
+case "$mode" in
+  dark)
+    gtk_mode=prefer-dark
+    active=7aa2f7
+    inactive=414868
+    ;;
+  light)
+    gtk_mode=prefer-light
+    active=2e7de9
+    inactive=a1a6c5
+    ;;
+  *)
+    echo "usage: tokyo-night-set dark|light" >&2
+    exit 2
+    ;;
+esac
+
+palette="${XDG_DATA_HOME:-$HOME/.local/share}/tokyo-night/$mode"
+theme_dir="${XDG_CACHE_HOME:-$HOME/.cache}/tokyo-night"
+install -Dm644 "$palette/alacritty.toml" "$theme_dir/alacritty.toml"
+install -Dm644 "$palette/waybar.css" "$theme_dir/waybar.css"
+printf '%s\n' "$mode" > "$theme_dir/mode"
+
+gsettings set org.gnome.desktop.interface color-scheme "$gtk_mode" 2>/dev/null || true
+gsettings set org.gnome.desktop.interface gtk-theme \
+  "$( [ "$mode" = dark ] && printf Adwaita-dark || printf Adwaita )" 2>/dev/null || true
+
+if command -v hyprctl >/dev/null 2>&1 && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+  # Hyprland's Lua configuration backend does not support `hyprctl
+  # keyword`; apply both runtime colors through the Lua evaluator.
+  hyprctl eval "hl.config({ general = { col = { active_border = \"rgba(${active}ff)\", inactive_border = \"rgba(${inactive}aa)\" } } })" >/dev/null || true
+fi
+
+pkill -SIGUSR2 waybar 2>/dev/null || true
+notify-send "Tokyo Night" "Switched to $mode mode" 2>/dev/null || true

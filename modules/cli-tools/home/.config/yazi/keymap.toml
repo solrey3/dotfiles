@@ -1,0 +1,9 @@
+[[mgr.prepend_keymap]]
+desc = "Mount, unmount, or eject drives"
+on = "M"
+run = "plugin mount"
+
+[[mgr.prepend_keymap]]
+desc = "Drag selected files out of Yazi"
+on = "<C-d>"
+run = "shell --orphan -- ripdrag -x -- %s"

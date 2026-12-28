@@ -1,0 +1,7 @@
+#!/bin/sh
+# Google Chrome with a dedicated work-only profile (browsers.nix).
+exec google-chrome-stable \
+  --user-data-dir="$HOME/.config/google-chrome-work" \
+  --class=google-chrome-work \
+  --name="Google Chrome Work" \
+  "$@"

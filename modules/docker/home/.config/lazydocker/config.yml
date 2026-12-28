@@ -1,0 +1,12 @@
+%YAML 1.1
+---
+gui:
+  showBottomLine: true
+  theme:
+    activeBorderColor:
+    - green
+    - bold
+    inactiveBorderColor:
+    - white
+    selectedLineBgColor:
+    - blue

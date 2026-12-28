@@ -1,0 +1,6 @@
+wallpaper {
+  monitor =
+  path = @WALLPAPER@
+  fit_mode = cover
+}
+splash = false
