@@ -20,8 +20,10 @@ pkg_refresh() {
 # pkg_available NAME: the package exists in the configured repositories.
 pkg_available() {
   case "$DISTRO" in
-    ubuntu) apt-cache policy "$1" 2>/dev/null | grep -q 'Candidate: [^(]' ;;
-    fedora) dnf -q repoquery --qf '%{name}\n' "$1" 2>/dev/null | grep -qx "$1" ;;
+    # Capture output instead of piping into grep -q: grep exiting early makes
+    # the producer die of SIGPIPE, which pipefail reports as "not available".
+    ubuntu) [[ "$(apt-cache policy "$1" 2>/dev/null)" =~ Candidate:\ [^\(] ]] ;;
+    fedora) [[ $'\n'"$(dnf -q repoquery --qf '%{name}\n' "$1" 2>/dev/null)"$'\n' == *$'\n'"$1"$'\n'* ]] ;;
     arch) pacman -Si "$1" >/dev/null 2>&1 || pacman -Sg "$1" >/dev/null 2>&1 ;;
   esac
 }
@@ -29,7 +31,7 @@ pkg_available() {
 # pkg_installed NAME
 pkg_installed() {
   case "$DISTRO" in
-    ubuntu) dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed' ;;
+    ubuntu) [[ "$(dpkg-query -W -f='${Status}' "$1" 2>/dev/null)" == "install ok installed" ]] ;;
     fedora) rpm -q "$1" >/dev/null 2>&1 ;;
     arch) pacman -Q "$1" >/dev/null 2>&1 ;;
   esac
@@ -115,7 +117,7 @@ dnf_repo() {
 
 dnf_copr() {
   local copr=$1
-  dnf -q copr list 2>/dev/null | grep -q "${copr}" && return 0
+  [[ "$(dnf -q copr list 2>/dev/null)" == *"$copr"* ]] && return 0
   native dnf-plugins-core
   as_root dnf copr enable -y "$copr"
 }

@@ -29,7 +29,7 @@ echo "configs:"
 # An interactive login shell must start without errors on stderr.
 # (Without a terminal bash always reports missing job control; ignore that.)
 err=$(bash -lic 'exit 0' 2>&1 >/dev/null </dev/null |
-  grep -vE 'cannot set terminal process group|no job control in this shell')
+  grep -vE '^(logout|bash: cannot set terminal process group.*|bash: no job control in this shell)$')
 if [[ -z "$err" ]]; then echo "  ok   bash -lic exit"; else echo "  FAIL bash startup: $err"; fail=1; fi
 check bash -lic 'type y lg && [[ "$EDITOR" == nvim ]]'
 check git config --get delta.side-by-side

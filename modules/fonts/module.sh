@@ -7,7 +7,7 @@ install_packages() {
     fedora) native fontconfig ;;
     arch) native fontconfig ttf-jetbrains-mono-nerd ;;
   esac
-  if ! fc-list 2>/dev/null | grep -q "JetBrainsMono Nerd Font"; then
+  if [[ "$(fc-list 2>/dev/null)" != *"JetBrainsMono Nerd Font"* ]]; then
     nerd_font_upstream
   fi
 }

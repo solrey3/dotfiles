@@ -23,7 +23,8 @@ install_packages() {
   nvim_ok || nvim_upstream
   ensure_node
   # withNodeJs = true, plus the tree-sitter CLI where it is not packaged.
-  have tree-sitter || npm_global tree-sitter-cli
+  # (Its install script fetches the binary; newer npm needs it allowed.)
+  have tree-sitter || npm_global --allow-scripts=tree-sitter-cli tree-sitter-cli
   [[ -d "$HOME/.local/lib/node_modules/neovim" ]] || npm_global neovim
 }
 

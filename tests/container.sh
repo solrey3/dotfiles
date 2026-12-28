@@ -28,5 +28,13 @@ chown -R tester: /home/tester/dotfiles
 
 args=("$profile")
 [[ "$mode" == --dry-run ]] && args+=(--dry-run)
-sudo -iu tester env GITHUB_TOKEN="${GITHUB_TOKEN:-}" ./dotfiles/install.sh "${args[@]}"
-[[ "$mode" == --dry-run ]] || sudo -iu tester ./dotfiles/tests/verify.sh "$profile"
+sudo -iu tester env GITHUB_TOKEN="${GITHUB_TOKEN:-}" ./dotfiles/install.sh "${args[@]}" 2>&1 | tee /tmp/install.log
+if [[ "$mode" == --dry-run ]]; then
+  # jq is packaged everywhere; if it looks missing, package probing is broken.
+  if grep -E 'not in .* repositories' /tmp/install.log | grep -qw jq; then
+    echo "package availability checks are broken (jq reported missing)" >&2
+    exit 1
+  fi
+else
+  sudo -iu tester ./dotfiles/tests/verify.sh "$profile"
+fi
